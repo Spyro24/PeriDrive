@@ -1,0 +1,678 @@
+<!doctype html>
+<!--
+  Copyright (C) 2026 Spyro24
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PeriPage A6 · Direct Print</title>
+<style>
+  :root { --bg:#121417; --card:#1b1f25; --line:#282e37; --line2:#333b47; --text:#e8eaed;
+          --muted:#8b93a1; --dim:#6b7482; --accent:#f59e0b; --accent2:#fbbf24; --ok:#34d399; --bad:#f87171; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text);
+    font:13px/1.45 "Inter","Segoe UI","Noto Sans",system-ui,sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:18px 16px 42px; }
+  header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  h1 { margin:0; font-size:24px; letter-spacing:-.02em; }
+  .sub { margin:2px 0 0; color:var(--muted); font-size:12px; }
+  h2 { margin:0 0 4px; font-size:11px; letter-spacing:.09em; color:#aeb7c4; font-weight:700; }
+  .pill { border-radius:99px; padding:5px 13px; font-weight:700; font-size:12px; white-space:nowrap; }
+  .pill.idle { background:#10261d; color:var(--ok); }
+  .pill.busy { background:#2e2410; color:var(--accent2); }
+  .pill.err  { background:#2a1215; color:var(--bad); }
+  .grid { display:grid; grid-template-columns:1.12fr .88fr; gap:14px; align-items:start; }
+  .col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:15px 15px 16px; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .row > * { min-width:0; }
+  input[type=text], input[type=number], textarea, select {
+    width:100%; background:#12151a; border:1px solid #2a313b; border-radius:8px; padding:8px 10px;
+    color:var(--text); font:inherit; outline:none; }
+  input:focus, textarea:focus, select:focus { border-color:var(--accent); }
+  textarea { resize:vertical; min-height:64px; }
+  button { font:inherit; font-weight:600; cursor:pointer; border-radius:9px; padding:9px 14px;
+    background:#262c35; color:var(--text); border:1px solid var(--line2); transition:background .12s, transform .05s; }
+  button:hover { background:#2e3540; }
+  button:active { transform:translateY(1px); }
+  button:disabled { opacity:.5; cursor:default; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#17120a; }
+  .btn.primary:hover { background:var(--accent2); }
+  .btn.block { width:100%; min-height:40px; margin-top:12px; }
+  .btn.small { padding:6px 11px; font-size:12px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tab { flex:1; background:#15191f; border:1px solid #2a313b; color:#9aa4b2; padding:8px 10px; }
+  .tab.on { background:var(--accent); border-color:var(--accent); color:#17120a; }
+  .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;
+    min-height:168px; padding:16px; border:1.5px dashed #3a4350; border-radius:12px; background:#15191f;
+    cursor:pointer; text-align:center; transition:border-color .15s, background .15s; overflow:hidden; }
+  .drop:hover, .drop.over { border-color:var(--accent); background:#1a1a16; }
+  .drop b { font-size:14px; }
+  .drop span { color:var(--muted); font-size:12px; }
+  .drop img { max-width:100%; max-height:230px; border-radius:8px; background:#fff; }
+  .drop.has-file { border-style:solid; border-color:var(--line2); }
+  .filemeta { color:var(--muted); font-size:12px; margin-top:8px; min-height:17px; word-break:break-all; }
+  .mini { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; white-space:nowrap; }
+  .mini input[type=number] { width:68px; padding:6px 8px; }
+  .hint { color:var(--dim); font-size:11px; margin:10px 0 0; }
+  .seg { display:flex; gap:6px; margin-top:8px; }
+  .seg button { flex:1; padding:8px 2px; background:#161a20; border:1px solid #2a313b; color:#9aa4b2; }
+  .seg button:hover { background:#232932; }
+  .seg button.on { background:var(--accent); border-color:var(--accent); color:#17120a; }
+  .srow { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:11px; }
+  .srow .lab { color:#d6dbe3; }
+  .srow .val { color:var(--accent2); font-weight:600; font-size:12px; font-variant-numeric:tabular-nums; }
+  .slider { display:grid; grid-template-columns:118px 1fr 64px; align-items:center; gap:10px; margin-top:9px; }
+  .slider .lab { color:#d6dbe3; }
+  .slider .val { color:var(--accent2); font-weight:600; font-size:12px; text-align:right; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  input[type=checkbox] { width:38px; height:20px; accent-color:var(--accent); cursor:pointer; }
+  select { width:auto; min-width:150px; }
+  .switchrow { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }
+  .switchrow small { display:block; color:var(--muted); font-size:11px; }
+  .divider { height:1px; background:#262c35; margin:14px 0 11px; }
+  #thresholdRow[hidden] { display:none; }
+  .krow { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid #232830; }
+  .krow:last-child { border-bottom:0; padding-bottom:0; }
+  .krow span:first-child { color:var(--muted); white-space:nowrap; }
+  .krow[hidden] { display:none; }
+  .st-ok { color:var(--ok); } .st-off { color:#9aa4b2; } .st-warn { color:var(--accent2); }
+  .krow b, .krow .v { text-align:right; word-break:break-word; }
+  .meter { display:inline-block; width:84px; height:8px; background:#12151a; border:1px solid #2a313b; border-radius:4px; overflow:hidden; }
+  .meter > i { display:block; height:100%; width:0; background:#34d399; transition:width .25s; }
+  .mono { font-family:"DejaVu Sans Mono",ui-monospace,monospace; font-size:11px; color:#cfd6e0; }
+  .jobs { list-style:none; margin:6px 0 0; padding:0; }
+  .jobs li { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #232830; font-size:12px; }
+  .jobs li:last-child { border-bottom:0; }
+  .jobs .dot { width:8px; height:8px; border-radius:50%; flex:none; background:#9aa4b2; }
+  .jobs .dot.ok { background:var(--ok); } .jobs .dot.bad { background:var(--bad); }
+  .jobs .dot.run { background:var(--accent2); }
+  .jobs .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jobs .when { color:var(--dim); font-size:11px; white-space:nowrap; }
+  .jobs .empty { color:var(--dim); }
+  #labelCanvas { display:block; width:100%; max-width:320px; height:auto; margin:0 auto 12px;
+    border-radius:8px; border:1px solid var(--line2); background:#fff; }
+  .checks { display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:11px; }
+  .checks label { display:flex; align-items:center; gap:6px; color:#d6dbe3; cursor:pointer; }
+  .checks input[type=checkbox] { width:16px; height:16px; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%, 14px); background:#f59e0b;
+    color:#17120a; font-weight:600; padding:9px 16px; border-radius:99px; opacity:0; pointer-events:none;
+    transition:opacity .18s, transform .18s; box-shadow:0 8px 28px rgba(0,0,0,.45); z-index:9; max-width:90vw; }
+  .toast.on { opacity:1; transform:translate(-50%, 0); }
+  .toast.bad { background:#ef4444; color:#fff; }
+  @media (max-width:840px) {
+    .grid { grid-template-columns:1fr; }
+    .wrap { padding:14px 12px 36px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>PeriPage A6</h1>
+      <p class="sub">Direct print &amp; thermal settings · no CUPS needed</p>
+    </div>
+    <span id="pill" class="pill idle">● Idle</span>
+  </header>
+
+  <main class="grid">
+    <section class="col">
+      <div class="card">
+        <div class="tabs">
+          <button class="tab on" data-tab="file" id="tabFileBtn">Image / PDF</button>
+          <button class="tab" data-tab="label" id="tabLabelBtn">Label</button>
+        </div>
+        <div id="panelFile">
+          <label class="drop" id="drop">
+            <input type="file" id="file" hidden accept="image/*,.svg,.pdf,.txt,text/plain,image/svg+xml">
+            <div id="dropHint">
+              <b>Drop a file or click to choose</b><br>
+              <span>PNG, JPG, WebP, GIF, SVG, PDF or plain text</span>
+            </div>
+            <img id="filePrev" alt="Preview" hidden>
+          </label>
+          <div class="filemeta" id="fileMeta"></div>
+          <div class="row" style="margin-top:10px">
+            <input type="text" id="fileName" placeholder="Job name (optional)" maxlength="120">
+            <label class="mini">Copies <input type="number" id="fileCopies" min="1" max="20" value="1"></label>
+          </div>
+          <button class="btn primary block" id="btnPrintFile">Print file</button>
+        </div>
+
+        <div id="panelLabel" hidden>
+          <canvas id="labelCanvas" width="384" height="120"></canvas>
+          <textarea id="labelText" rows="3" maxlength="300" placeholder="Label text…">Hello PeriPage</textarea>
+          <div class="slider">
+            <span class="lab">Text size</span>
+            <input type="range" id="labelSize" min="12" max="44" value="24">
+            <span class="val" id="labelSizeV">24</span>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" id="labelBold">Bold</label>
+            <label><input type="checkbox" id="labelBorder" checked>Border</label>
+            <label><input type="checkbox" id="labelInvert">Invert</label>
+            <label><input type="checkbox" id="labelCenter">Center</label>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" id="btnPrintLabel" style="flex:1;min-height:40px">Print label</button>
+            <label class="mini">Copies <input type="number" id="labelCopies" min="1" max="20" value="1"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>QUICK ACTIONS</h2>
+        <div class="row">
+          <button class="btn" id="btnTest" style="flex:2">Print test page</button>
+          <button class="btn" id="btnReset" style="flex:1">Reset USB printer</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span class="mini">Feed distance</span>
+          <input type="number" id="manualFeed" min="0" max="300" step="1" value="10" style="width:92px">
+          <span class="mini">mm</span>
+          <button class="btn" id="btnFeed" style="flex:1">Feed paper</button>
+        </div>
+        <p class="hint">Jobs go straight to the thermal printer using the settings on the right. Use “Reset USB printer” if the printer stops responding after a lockup.</p>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="card">
+        <h2>CONNECTED PRINTER</h2>
+        <div class="krow"><span>Status</span><b id="usbState">Scanning…</b></div>
+        <div class="krow"><span>Printer</span><b id="usbTitle">…</b></div>
+        <div class="krow"><span>USB</span><span class="v mono" id="usbDetail">—</span></div>
+        <div class="krow"><span>Device ID</span><span class="v mono" id="usbDeviceId">—</span></div>
+        <div class="krow"><span>Printer status</span><b id="usbPrinterStatus">—</b></div>
+        <div class="krow"><span>Battery</span><span class="v" style="display:flex;align-items:center;gap:8px;"><span class="meter"><i id="usbBatteryBar"></i></span><b id="usbBattery">—</b></span></div>
+        <div class="krow"><span>Backend</span><span class="v mono" id="usbBackend">—</span></div>
+        <div class="krow"><span>IPP address</span><span class="v mono" id="ippUri">—</span></div>
+        <div class="divider"></div>
+        <h2>PRINTER SETTINGS</h2>
+        <div class="krow"><span>Density</span><b id="sumDensity">Auto</b></div>
+        <div class="krow"><span>Dithering</span><b id="sumDither">Floyd–Steinberg</b></div>
+        <div class="krow" id="sumThresholdRow" hidden><span>Threshold</span><b id="sumThreshold">128</b></div>
+        <div class="krow"><span>Feed after every print</span><b id="sumFeed">8 mm</b></div>
+        <div class="krow"><span>Manual feed</span><b id="sumManualFeed">10 mm</b></div>
+        <div class="krow"><span>Label mode</span><b id="sumLabelMode">Off</b></div>
+        <div class="krow"><span>Brightness / Contrast</span><b id="sumImage">0 / 0</b></div>
+      </div>
+
+      <div class="card">
+        <div class="srow" style="margin-top:0;align-items:center">
+          <h2 style="margin:0">THERMAL SETTINGS</h2>
+          <span id="saved" style="color:var(--ok);font-size:11px;font-weight:600;opacity:0;transition:opacity .2s">Saved</span>
+        </div>
+        <div class="lab" style="margin-top:11px">Density</div>
+        <div class="seg" id="densitySeg">
+          <button data-d="auto" class="on">Auto</button>
+          <button data-d="0">Light</button>
+          <button data-d="1">Medium</button>
+          <button data-d="2">Dark</button>
+        </div>
+        <div class="srow">
+          <span class="lab">Dithering</span>
+          <select id="dither">
+            <option value="floyd">Floyd–Steinberg</option>
+            <option value="bayer">Bayer 8×8</option>
+            <option value="threshold">Threshold</option>
+          </select>
+        </div>
+        <div class="slider" id="thresholdRow" hidden>
+          <span class="lab">Threshold</span>
+          <input type="range" id="threshold" min="0" max="255" value="128">
+          <span class="val" id="thresholdV">128</span>
+        </div>
+        <div class="slider">
+          <span class="lab">Feed after print</span>
+          <input type="range" id="feed" min="0" max="300" value="8">
+          <span class="val" id="feedV">8 mm</span>
+        </div>
+        <div class="switchrow">
+          <div><span class="lab">Feed after every print</span><small>Advance paper automatically after each job</small></div>
+          <input type="checkbox" id="feedAfter" checked>
+        </div>
+        <div class="switchrow">
+          <div><span class="lab">Label mode</span><small>Send label/gap command after each page</small></div>
+          <input type="checkbox" id="labelMode">
+        </div>
+        <div class="divider"></div>
+        <h2>IMAGE</h2>
+        <div class="slider">
+          <span class="lab">Brightness</span>
+          <input type="range" id="brightness" min="-100" max="100" value="0">
+          <span class="val" id="brightnessV">0</span>
+        </div>
+        <div class="slider">
+          <span class="lab">Contrast</span>
+          <input type="range" id="contrast" min="-100" max="100" value="0">
+          <span class="val" id="contrastV">0</span>
+        </div>
+        <p class="hint">Changes save automatically and apply to the next job.</p>
+      </div>
+
+      <div class="card">
+        <h2>RECENT JOBS</h2>
+        <ul class="jobs" id="jobs"><li class="empty">No jobs yet</li></ul>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const toastEl = $('toast');
+  let toastTimer = null;
+  function toast(msg, bad = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle('bad', bad);
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1900);
+  }
+  function flashSaved() {
+    const el = $('saved');
+    el.style.opacity = '1';
+    setTimeout(() => { el.style.opacity = '0'; }, 1200);
+  }
+  async function api(path, opts) {
+    const res = await fetch(path, opts);
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+    return data;
+  }
+  const jsonPost = (path, obj) => api(path, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(obj || {})
+  });
+
+  // ---------------------------------------------------------------- tabs
+  function showTab(name) {
+    $('panelFile').hidden = name !== 'file';
+    $('panelLabel').hidden = name !== 'label';
+    $('tabFileBtn').classList.toggle('on', name === 'file');
+    $('tabLabelBtn').classList.toggle('on', name === 'label');
+    if (name === 'label') composeLabel();
+  }
+  $('tabFileBtn').onclick = () => showTab('file');
+  $('tabLabelBtn').onclick = () => showTab('label');
+
+  // ------------------------------------------------------------ settings
+  const ctrls = { dither: $('dither'), threshold: $('threshold'), feed: $('feed'),
+    feedAfter: $('feedAfter'), manualFeed: $('manualFeed'), labelMode: $('labelMode'),
+    brightness: $('brightness'), contrast: $('contrast') };
+  let applying = false;
+  let saveTimer = null;
+  let settingsDirty = false;
+
+  function densityValue() {
+    const on = document.querySelector('#densitySeg button.on');
+    const d = on ? on.dataset.d : 'auto';
+    return d === 'auto' ? null : Number(d);
+  }
+  function collect() {
+    return {
+      density: densityValue(),
+      dither: $('dither').value,
+      threshold: Number($('threshold').value),
+      feed_mm: Number($('feed').value),
+      feed_after_print: $('feedAfter').checked,
+      manual_feed_mm: Number($('manualFeed').value),
+      label_mode: $('labelMode').checked,
+      brightness: Number($('brightness').value),
+      contrast: Number($('contrast').value),
+    };
+  }
+  function signed(v) { v = Number(v); return v > 0 ? '+' + v : String(v); }
+  const DENSITY_NAMES = { null: 'Auto (printer default)', 0: 'Light', 1: 'Medium', 2: 'Dark' };
+  function syncSummary() {
+    $('sumDensity').textContent = DENSITY_NAMES[densityValue()];
+    const dither = $('dither');
+    $('sumDither').textContent = dither.options[dither.selectedIndex].textContent;
+    $('sumThreshold').textContent = $('threshold').value;
+    $('sumThresholdRow').hidden = dither.value !== 'threshold';
+    $('sumFeed').textContent = $('feedAfter').checked ? $('feed').value + ' mm' : 'Off';
+    $('sumManualFeed').textContent = $('manualFeed').value + ' mm';
+    $('sumLabelMode').textContent = $('labelMode').checked ? 'On' : 'Off';
+    $('sumImage').textContent = signed($('brightness').value) + ' / ' + signed($('contrast').value);
+  }
+  function syncLabels() {
+    $('thresholdV').textContent = $('threshold').value;
+    $('feedV').textContent = $('feed').value + ' mm';
+    $('brightnessV').textContent = signed($('brightness').value);
+    $('contrastV').textContent = signed($('contrast').value);
+    $('thresholdRow').hidden = $('dither').value !== 'threshold';
+    syncSummary();
+  }
+  function applySettings(s) {
+    applying = true;
+    document.querySelectorAll('#densitySeg button').forEach(b => {
+      const val = b.dataset.d === 'auto' ? null : Number(b.dataset.d);
+      b.classList.toggle('on', val === s.density);
+    });
+    ctrls.dither.value = s.dither || 'floyd';
+    ctrls.threshold.value = s.threshold ?? 128;
+    ctrls.feed.value = Math.round(s.feed_mm ?? 8);
+    ctrls.feedAfter.checked = s.feed_after_print !== false;
+    ctrls.manualFeed.value = Math.round(s.manual_feed_mm ?? 10);
+    ctrls.labelMode.checked = !!s.label_mode;
+    ctrls.brightness.value = s.brightness ?? 0;
+    ctrls.contrast.value = s.contrast ?? 0;
+    syncLabels();
+    applying = false;
+  }
+  function scheduleSave() {
+    syncLabels();
+    if (applying) return;
+    settingsDirty = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      saveTimer = null;
+      try {
+        const updated = await jsonPost('/api/settings', collect());
+        settingsDirty = false;
+        applySettings(updated);
+        flashSaved();
+      } catch (e) { toast('Could not save: ' + e.message, true); }
+    }, 220);
+  }
+  document.querySelectorAll('#densitySeg button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#densitySeg button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      scheduleSave();
+    };
+  });
+  Object.values(ctrls).forEach(el => {
+    el.addEventListener('input', scheduleSave); el.addEventListener('change', scheduleSave);
+  });
+
+  // ------------------------------------------------------------ file tab
+  let pickedFile = null;
+  const drop = $('drop'), fileInput = $('file'), filePrev = $('filePrev'), dropHint = $('dropHint');
+  function setFile(f) {
+    if (!f) return;
+    pickedFile = f;
+    $('fileMeta').textContent = f.name + ' · ' + (f.size / 1024).toFixed(f.size > 102400 ? 0 : 1) + ' KB';
+    if (!$('fileName').value) $('fileName').value = f.name.replace(/\.[^.]+$/, '').slice(0, 80);
+    if (f.type.startsWith('image/')) {
+      const url = URL.createObjectURL(f);
+      filePrev.onload = () => { URL.revokeObjectURL(url); };
+      filePrev.src = url; filePrev.hidden = false; dropHint.hidden = true; drop.classList.add('has-file');
+    } else {
+      filePrev.hidden = true; filePrev.removeAttribute('src');
+      dropHint.hidden = false; drop.classList.remove('has-file');
+      dropHint.innerHTML = '<b></b><br><span></span>';
+      dropHint.firstChild.textContent = f.name;
+      dropHint.lastChild.textContent = f.type || 'document';
+    }
+  }
+  fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+  });
+  function b64(u8) {
+    let s = ''; const CH = 0x8000;
+    for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+    return btoa(s);
+  }
+  $('btnPrintFile').onclick = async () => {
+    if (!pickedFile) { toast('Choose an image, PDF or text file first', true); return; }
+    const btn = $('btnPrintFile');
+    btn.disabled = true;
+    try {
+      const buf = new Uint8Array(await pickedFile.arrayBuffer());
+      let mime = pickedFile.type || '';
+      const n = pickedFile.name.toLowerCase();
+      if (!mime || mime === 'application/octet-stream') {
+        if (n.endsWith('.pdf')) mime = 'application/pdf';
+        else if (n.endsWith('.txt')) mime = 'text/plain';
+        else if (n.endsWith('.svg')) mime = 'image/svg+xml';
+        else if (n.endsWith('.png')) mime = 'image/png';
+        else if (n.endsWith('.jpg') || n.endsWith('.jpeg')) mime = 'image/jpeg';
+      }
+      const res = await jsonPost('/api/print', {
+        name: $('fileName').value.trim() || pickedFile.name,
+        mime, data: b64(buf), copies: Number($('fileCopies').value) || 1
+      });
+      toast('Job #' + res.job + ' queued');
+      poll();
+    } catch (e) { toast('Print failed: ' + e.message, true); }
+    finally { btn.disabled = false; }
+  };
+
+  // ----------------------------------------------------------- label tab
+  const canvas = $('labelCanvas');
+  function wrapText(ctx, text, maxW) {
+    const lines = [];
+    for (const para of text.split('\n')) {
+      const words = para.split(/\s+/).filter(w => w.length);
+      if (!words.length) { lines.push(''); continue; }
+      let line = '';
+      for (let w of words) {
+        while (ctx.measureText(w).width > maxW) {
+          let k = w.length;
+          while (k > 1 && ctx.measureText(w.slice(0, k)).width > maxW) k--;
+          if (line) { lines.push(line); line = ''; }
+          lines.push(w.slice(0, k));
+          w = w.slice(k);
+        }
+        const test = line ? line + ' ' + w : w;
+        if (line && ctx.measureText(test).width > maxW) { lines.push(line); line = w; }
+        else line = test;
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+  function composeLabel() {
+    const text = $('labelText').value || ' ';
+    const size = Number($('labelSize').value);
+    const bold = $('labelBold').checked, border = $('labelBorder').checked;
+    const invert = $('labelInvert').checked, center = $('labelCenter').checked;
+    $('labelSizeV').textContent = size;
+    const font = (bold ? '700 ' : '400 ') + size + 'px "DejaVu Sans","Segoe UI",Arial,sans-serif';
+    const ctx = canvas.getContext('2d');
+    ctx.font = font;
+    const inset = border ? 8 : 0;
+    const padX = 14, padY = 12;
+    const maxW = 384 - 2 * (inset + padX);
+    const lines = wrapText(ctx, text, maxW);
+    const lineH = Math.round(size * 1.3);
+    const h = Math.max(border ? 56 : 40, lines.length * lineH + 2 * (inset + padY));
+    canvas.height = h;
+    ctx.fillStyle = invert ? '#000' : '#fff';
+    ctx.fillRect(0, 0, 384, h);
+    const fg = invert ? '#fff' : '#000';
+    if (border) {
+      ctx.strokeStyle = fg; ctx.lineWidth = 3;
+      ctx.strokeRect(5, 5, 374, h - 10);
+    }
+    ctx.fillStyle = fg; ctx.font = font; ctx.textBaseline = 'top';
+    lines.forEach((ln, i) => {
+      let x = inset + padX;
+      if (center) x = 192 - ctx.measureText(ln).width / 2;
+      ctx.fillText(ln, x, inset + padY + i * lineH);
+    });
+  }
+  ['labelText', 'labelSize', 'labelBold', 'labelBorder', 'labelInvert', 'labelCenter']
+    .forEach(id => { $(id).addEventListener('input', composeLabel); $(id).addEventListener('change', composeLabel); });
+  $('btnPrintLabel').onclick = async () => {
+    composeLabel();
+    const btn = $('btnPrintLabel');
+    btn.disabled = true;
+    try {
+      const first = ($('labelText').value.trim().split('\n')[0] || 'Label').slice(0, 40);
+      const res = await jsonPost('/api/print', {
+        name: 'Label: ' + first, mime: 'image/png',
+        data: canvas.toDataURL('image/png'),
+        copies: Number($('labelCopies').value) || 1
+      });
+      toast('Job #' + res.job + ' queued');
+      poll();
+    } catch (e) { toast('Print failed: ' + e.message, true); }
+    finally { btn.disabled = false; }
+  };
+
+  // --------------------------------------------------------- quick actions
+  $('btnTest').onclick = async () => {
+    try { const r = await jsonPost('/api/test'); toast('Test page queued'); poll(); }
+    catch (e) { toast(e.message, true); }
+  };
+  $('btnFeed').onclick = async () => {
+    try {
+      let mm = Number($('manualFeed').value);
+      if (!Number.isFinite(mm)) mm = 10;
+      mm = Math.max(0, Math.min(300, mm));
+      $('manualFeed').value = mm;
+      await jsonPost('/api/feed', { mm });
+      toast('Feeding ' + mm + ' mm'); poll();
+    } catch (e) { toast(e.message, true); }
+  };
+  $('btnReset').onclick = async () => {
+    const btn = $('btnReset');
+    btn.disabled = true;
+    try {
+      const res = await jsonPost('/api/reset', {});
+      toast(res.message || (res.ok ? 'USB reset sent' : 'Reset failed'), !res.ok);
+      poll();
+    } catch (e) { toast('Reset failed: ' + e.message, true); }
+    finally { btn.disabled = false; }
+  };
+
+  // --------------------------------------------------------------- status
+  let lastJobs = '', lastUsb = '';
+  function setPill(text, cls) {
+    const p = $('pill');
+    p.textContent = '● ' + text;
+    p.className = 'pill ' + cls;
+  }
+  function renderUsb(usb, backend) {
+    const sig = JSON.stringify([usb, backend]);
+    if (sig === lastUsb) return;
+    lastUsb = sig;
+    const devices = (usb && usb.devices) || [];
+    const dev = devices.find(d => d.is_peripage) || devices[0];
+    const extra = devices.length > 1 ? ' (+' + (devices.length - 1) + ' more)' : '';
+    const stateEl = $('usbState'), titleEl = $('usbTitle');
+    const setState = (text, cls) => { stateEl.textContent = text; stateEl.className = cls; };
+    $('usbBackend').textContent = backend || 'usb';
+    if (dev) {
+      let name = dev.product || dev.manufacturer || 'USB printer';
+      if (dev.is_peripage) name = 'PeriPage A6' + (dev.product && !/peripage/i.test(dev.product) ? ' (' + dev.product + ')' : '');
+      titleEl.textContent = name + extra;
+      setState(dev.is_peripage ? '● Connected' : '● Connected (generic USB printer)', 'st-ok');
+      let detail = dev.vid + ':' + dev.pid + ' · Bus ' + dev.bus + ' Dev ' + dev.address;
+      if (dev.serial) detail += ' · S/N ' + dev.serial;
+      $('usbDetail').textContent = detail;
+    } else if (usb && usb.error) {
+      titleEl.textContent = '—';
+      setState('● USB error', 'st-warn');
+      $('usbDetail').textContent = usb.error;
+    } else if (backend && backend.startsWith('file:')) {
+      titleEl.textContent = 'PeriPage A6 (dry-run)';
+      setState('● Simulated output', 'st-warn');
+      $('usbDetail').textContent = 'writing to ' + backend.slice(5);
+    } else {
+      titleEl.textContent = '—';
+      setState('● Not detected', 'st-off');
+      $('usbDetail').textContent = 'Connect via USB and check permissions';
+    }
+    const bat = (usb && typeof usb.battery === 'number') ? usb.battery : null;
+    const barEl = $('usbBatteryBar'), batEl = $('usbBattery');
+    if (bat === null) {
+      barEl.style.width = '0%'; batEl.textContent = '—';
+    } else {
+      const pct = Math.max(0, Math.min(100, bat));
+      barEl.style.width = pct + '%';
+      barEl.style.background = pct <= 15 ? '#ef4444' : pct <= 40 ? '#fbbf24' : '#34d399';
+      batEl.textContent = pct + '%';
+    }
+    $('usbDeviceId').textContent = (usb && usb.device_id) || '—';
+    const ps = usb && usb.printer_status;
+    const psEl = $('usbPrinterStatus');
+    if (ps && typeof ps.raw === 'number') {
+      psEl.textContent = (ps.text || 'Unknown') + ' · 0x' + ps.raw.toString(16).padStart(2, '0');
+      psEl.style.color = ps.ready ? '#34d399' : '#ef4444';
+    } else {
+      psEl.textContent = '—';
+      psEl.style.color = '';
+    }
+  }
+  function renderJobs(jobs) {
+    const sig = JSON.stringify(jobs.map(j => [j.id, j.name, j.state, j.pages, j.error]));
+    if (sig === lastJobs) return;
+    lastJobs = sig;
+    const ul = $('jobs');
+    ul.textContent = '';
+    if (!jobs.length) {
+      const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'No jobs yet';
+      ul.appendChild(li); return;
+    }
+    jobs.slice(0, 6).forEach(j => {
+      const li = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.className = 'dot ' + (j.state === 9 ? 'ok' : j.state === 8 ? 'bad' : j.state === 5 ? 'run' : '');
+      const nm = document.createElement('span'); nm.className = 'nm';
+      let detail = j.state_name;
+      if (j.state === 9 && j.pages) detail = j.pages + (j.pages === 1 ? ' page' : ' pages');
+      else if (j.state === 9) detail = 'done';
+      else if (j.state === 8) detail = j.error || 'aborted';
+      nm.textContent = j.name + ' — ' + detail;
+      const when = document.createElement('span'); when.className = 'when';
+      when.textContent = new Date(j.created * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      li.append(dot, nm, when); ul.appendChild(li);
+    });
+  }
+  let lastFetchedSettings = '';
+  async function poll() {
+    try {
+      const st = await api('/api/status');
+      setPill(st.busy ? 'Printing' : 'Idle', st.busy ? 'busy' : 'idle');
+      $('ippUri').textContent = st.uri;
+      renderUsb(st.usb, st.backend);
+      renderJobs(st.jobs);
+      const fetched = JSON.stringify(st.settings);
+      if (!settingsDirty && !saveTimer && fetched !== lastFetchedSettings &&
+          fetched !== JSON.stringify(collect())) {
+        applySettings(st.settings);
+      }
+      lastFetchedSettings = fetched;
+    } catch (e) {
+      setPill('Offline', 'err');
+    }
+  }
+
+  // ----------------------------------------------------------------- init
+  (async () => {
+    try { applySettings(await api('/api/settings')); }
+    catch (e) { toast('Could not load settings: ' + e.message, true); }
+    composeLabel();
+    poll();
+    setInterval(poll, 1200);
+  })();
+})();
+</script>
+</body>
+</html>
